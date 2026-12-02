@@ -105,8 +105,10 @@ negocio), pero cada uno solo etiqueta el `canal` y llama a **un único** subfluj
 
 ## 5. Comportamiento esperado con el set de pedidos de prueba
 
-Predicción a partir de la lectura del JSON. **Se confirma o se corrige con las corridas reales** del
-plan de pruebas, porque la consigna pide mirar lo que pasa de verdad, no lo que uno supone.
+Predicción hecha a partir de la lectura del JSON. **Ya se contrastó con corridas reales** el 2026-12-02:
+7 de 7 predicciones se confirmaron (la de inyección, de forma parcial) y aparecieron 2 hallazgos que la
+lectura no mostraba. Detalle, IDs de ejecución y estado final de las tablas en
+[`evidencia/01-corridas-sistema-original.md`](../evidencia/01-corridas-sistema-original.md).
 
 | Caso | Qué debería pasar según el diseño actual | Fallas involucradas |
 |---|---|---|

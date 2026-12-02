@@ -1,6 +1,6 @@
 # Inventario de fallas — sistema heredado
 
-> Basado en la lectura completa de `workflows/original/distribuidora-pampa-original.json`
+> Basado en la lectura completa y en corridas reales (ver `evidencia/01-corridas-sistema-original.md`) de `workflows/original/distribuidora-pampa-original.json`
 > (tag `v0-original`). El mapa del flujo está en [diagnostico-flujo-original.md](diagnostico-flujo-original.md).
 > La columna **Corrección** describe el plan; se completa con el commit, el subflujo y la evidencia
 > a medida que avanza el refactor.
@@ -77,6 +77,9 @@ pedidos rechazados se registran en el log.
 descuento**. Además, `Actualizar Prioridad Pedido` filtra por `pedido_id`, así que con duplicados pisa todas
 las filas. Nada impide que el mismo `pedido_id` entre por los dos canales.
 
+**Confirmado en corrida real** (ejecuciones 354, 356 y 365): `PED-TEST-001` quedó registrado **3 veces**
+(2 por Web y 1 por Ventas) y la lavandina bajó de 120 a **105** por un único pedido de 5 unidades.
+
 **Corrección.** Antes de cualquier efecto se "reclama" el `pedido_id` en la tabla de pedidos (estado
 `recibido`). Si ya existe, se responde "duplicado" y se corta, **sin descontar ni avisar**. Cada paso con efectos
 (descontar, avisar, emitir remito) verifica su propio estado antes de actuar, así que un reproceso retoma donde
@@ -105,6 +108,10 @@ retoma según el runbook.
 4. Los webhooks responden **200 apenas reciben** (`responseMode: onReceived`), de modo que el emisor cree que
    el pedido entró aunque después se pierda.
 
+**Confirmado en corrida real** (ejecuciones 360, 363 y 364): los tres pedidos se perdieron y las tres
+ejecuciones quedaron con estado **`success`**. El pedido desaparece y el historial muestra verde, así que
+ni revisando las ejecuciones se detecta.
+
 **Corrección.** Todo pedido termina en un estado registrado: `confirmado`, `rechazado` (con motivo) o
 `pendiente_reintento`. Los rechazos de negocio (comercio inactivo, producto inexistente, sin stock) generan aviso
 a ventas. El webhook responde al final con el resultado real (`aceptado`, `rechazado` con motivo o `duplicado`).
@@ -126,6 +133,8 @@ falló, qué pedido, qué hacer y el link a la ejecución, **sin datos personale
 `pedido_de_cantidad_grande` el aceite pasa de 8 a **−12** y el pedido sale como confirmado al depósito.
 Tampoco se usa `umbral_reposicion`.
 
+**Confirmado en corrida real** (ejecución 358): aceite en **−12**, pedido confirmado y remito emitido.
+
 **Corrección.** Si `cantidad > stock_actual`, se rechaza con motivo `stock_insuficiente` y se avisa a ventas
 (la regla exacta, sea rechazar o confirmar parcial, se valida con Rubén). Si después del descuento el stock
 queda bajo el umbral, se avisa al depósito para reponer.
@@ -136,6 +145,9 @@ queda bajo el umbral, se avisa al depósito para reponer.
 - La API de Slack responde **HTTP 200 con `{"ok": false}`** cuando el token o el canal son inválidos. El nodo
   HTTP no lo trata como error, así que el aviso al depósito "sale bien" en n8n pero nunca llega.
 - La respuesta de `Emitir Remito` no se valida ni se guarda: no queda el número de remito en ningún lado.
+
+**Confirmado en corrida real** (ejecución 354): Slack respondió `{"ok":false,"error":"invalid_auth"}` con
+HTTP 200 y el nodo quedó como exitoso.
 
 **Corrección.** Nodo nativo de Slack con credencial, que sí falla ante `ok:false`. La respuesta del remito se
 valida (debe traer número) y el número se guarda en el pedido.
@@ -189,6 +201,11 @@ Cualquier pedido se reconstruye filtrando por `pedido_id`.
 
 **Evidencia.** Avisos, remito, IA y `ultimo_pedido` salen en paralelo de `Registrar Pedido`. El pedido se
 graba como `confirmado` **antes** de emitir el remito y de avisar, y no existe otro estado posible.
+
+**Confirmado en corrida real:** con el orden de ejecución actual, el error de OpenAI (clave inválida)
+**cortó la ejecución** y `Actualizar Ultimo Pedido Comercio` no corrió en ninguno de los 4 pedidos
+aceptados (`ultimo_pedido` de C-001 sigue vacío). Que falle un paso accesorio como la IA no debería
+impedir los demás.
 
 **Corrección.** Una secuencia explícita con estados (`recibido → confirmado → stock_descontado →
 remito_emitido → notificado`, más `rechazado`, `pendiente_reintento` y `error_*`). El aviso al depósito sale
