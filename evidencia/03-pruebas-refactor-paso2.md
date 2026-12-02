@@ -42,3 +42,19 @@ Se completa al crear los canales (ver el siguiente archivo de evidencia).
 
 - `ultimo_error` guardaba el objeto técnico completo del error de la consulta de stock. Se cambió el subflujo 5
   para guardar solo el mensaje legible.
+
+## Cierre: reproceso después de crear los canales de Slack (ejecución 426)
+
+Se crearon `#deposito-pampa` y `#ventas-pampa`. Pasados los 10 minutos de margen, se ejecutó
+`Pampa | 9 Reprocesar pendientes`:
+
+| Pedido | Antes | Después | Remito | Stock |
+|---|---|---|---|---|
+| PED-TEST-001 | `remito_emitido` | **`notificado`** | `R-20261202-381` (**el mismo**) | lavandina **115** (sin segundo descuento) |
+| PED-TEST-006 | `remito_emitido` | **`notificado`** | `R-20261202-424` (**el mismo**) | yerba **190** (sin segundo descuento) |
+
+El reproceso retomó cada pedido **en el paso exacto donde había quedado**: solo envió los avisos que faltaban.
+No emitió un segundo remito ni volvió a descontar stock. Es la prueba de idempotencia de punta a punta.
+
+> `ultimo_error` conserva el último error histórico (`channel_not_found`) aunque el pedido ya esté completo.
+> Es intencional: sirve como rastro. El registro completo de eventos se incorpora en el Paso 4 (`log_eventos`).
