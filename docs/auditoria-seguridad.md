@@ -10,7 +10,7 @@
 | S-01 | 3 claves escritas en 8 nodos HTTP: OpenAI `sk-proj-…`, Slack `xoxb-…` y facturación `fact_live_…` (prefijo de producción) | Crítica | ✅ Corregido |
 | S-02 | Webhooks de entrada públicos, sin autenticación | Crítica | ✅ Corregido |
 | S-03 | Observaciones del cliente enviadas crudas al modelo y respuesta guardada sin validar (prompt injection) | Alta | ✅ Mitigado (ver §4) |
-| S-04 | Sistema en la cuenta personal del freelance | Alta | ✅ Migrado a cuenta de la empresa (Paso 5) |
+| S-04 | Sistema en la cuenta personal del freelance | Alta | ⏳ Se resuelve en el Paso 5 (infraestructura) |
 | S-05 | Base de datos sin control de acceso por rol: cualquier nodo podía leer y escribir todo | Media | ✅ Corregido |
 | S-06 | Avisos de Slack fallaban en silencio (HTTP 200 con `ok:false`) | Media | ✅ Corregido (nodo nativo, falla si `ok:false`) |
 
