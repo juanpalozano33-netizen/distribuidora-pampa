@@ -82,7 +82,7 @@ Hoy el sistema refactorizado corre en la instancia de desarrollo de Juan Pablo (
 |---|---|---|
 | 1 | Crear cuenta n8n Cloud Pro con un email de la empresa (ej. `sistemas@…`), no personal | Pampa (Rubén) |
 | 2 | Invitar al responsable técnico como miembro, **no como dueño** | Pampa |
-| 3 | Transferir el proyecto Supabase a una organización de Pampa y pasarla a Pro | Responsable técnico + Pampa |
+| 3 | Transferir el proyecto `distribuidora-pampa-prod` (ya creado, con el esquema y sin datos, ver [`ambientes.md`](ambientes.md)) a una organización de Pampa, pasarla a Pro, cargar el catálogo real y definir la contraseña de `n8n_pampa`. El proyecto `distribuidora-pampa` queda como ambiente de pruebas | Responsable técnico + Pampa |
 | 4 | Importar los JSON de `/workflows/refactor` (no tienen claves) | Responsable técnico |
 | 5 | Crear las 5 credenciales nuevas (ver `.env.example`) con claves **nuevas**, no las de desarrollo | Responsable técnico |
 | 6 | Publicar de abajo hacia arriba: subflujos `11`, `10`, `8`…`3`, después `2`, `12`, `9`, `13` y por último `1 Entrada` | Responsable técnico |

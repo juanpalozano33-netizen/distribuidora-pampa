@@ -48,7 +48,9 @@ Evidencia: 20/20 pruebas pasadas con conciliación final de stock ([`docs/plan-d
 ```
 workflows/original/     JSON original, sin modificar (sha256 2d7c0e24…a1aa20, tag local v0-original)
 workflows/refactor/     JSON de los 13 subflujos + simulador de facturación (sin secretos)
-supabase/migrations/    001–005: esquema, datos iniciales, cola, IA protegida, logging y alertas
+supabase/migrations/    001, 003–005: esquema común a pruebas y producción
+supabase/pruebas/       002: datos de ejemplo del curso (solo pruebas)
+supabase/produccion/    900: bloqueo de interruptores de simulación (solo producción)
 docs/                   diagnóstico, inventario de fallas, auditoría de seguridad, plan de pruebas,
                         infraestructura, modelo de costos (.xlsx), runbook, arquitectura.png
 evidencia/              corridas del original y del refactor, con números de ejecución
@@ -79,11 +81,10 @@ Toda la lógica de negocio crítica (registro único, confirmación, descuento a
 
 Requisitos: cuenta n8n Cloud (plan Pro) y proyecto Supabase (plan Pro), ambos a nombre de la empresa; workspace de Slack; cuenta de OpenAI con límite de gasto.
 
-1. **Base de datos.** En Supabase → SQL Editor, correr en orden `supabase/migrations/001` a `005`. Después definir la contraseña del rol de n8n (no se guarda en ningún archivo):
+1. **Base de datos.** En Supabase → SQL Editor, correr en orden `supabase/migrations/001`, `003`, `004` y `005`. Después, según el ambiente: en **pruebas** `supabase/pruebas/002_datos_iniciales.sql`; en **producción** `supabase/produccion/900_bloquear_interruptores.sql` y la carga del catálogo real ([`docs/ambientes.md`](docs/ambientes.md)). Por último, definir la contraseña del rol de n8n (no se guarda en ningún archivo):
    ```sql
    alter role n8n_pampa with password '<clave-larga-al-azar>';
    ```
-   Al pasar a producción, borrar los pedidos de prueba (`PED-TEST-*`) y cargar el stock real.
 2. **Slack.** Crear una app con un solo permiso (`chat:write`), instalarla y invitar el bot a `#deposito-pampa`, `#ventas-pampa` y `#alertas-pampa`.
 3. **Credenciales en n8n.** Crear las 5 credenciales que lista [`.env.example`](.env.example), con esos mismos nombres. En la de Slack, restringir el dominio a `slack.com`.
 4. **Importar workflows** (n8n → *Import from file*) de `workflows/refactor/`. Al importar, n8n asigna IDs nuevos, así que hay que:
@@ -124,9 +125,16 @@ Seguridad en detalle: [`docs/auditoria-seguridad.md`](docs/auditoria-seguridad.m
 - **Proveedor de facturación real:** se usó un simulador; falta validar el contrato real (formato de respuesta, idempotencia del lado del proveedor).
 - **Prompt injection:** las 4 barreras reducen el riesgo pero no lo eliminan; por eso la IA no decide nada crítico (ver auditoría, "Qué NO cubre").
 - **Alta y edición de comercios y productos:** se hacen directamente en la base; no hay interfaz.
-- **Ambiente de pruebas separado:** las pruebas se hicieron en la instancia de desarrollo; producción será una instancia nueva (traspaso, §6 de infraestructura).
 
-## 8. Operación
+## 8. Extra credit
+
+| Consigna | Entregable |
+|---|---|
+| Ambiente de pruebas separado, con datos propios y proceso para promover cambios | [`docs/ambientes.md`](docs/ambientes.md): dos proyectos Supabase con el mismo esquema (pruebas con datos de ejemplo; producción vacía y con los interruptores de simulación bloqueados), separación de credenciales y proceso de promoción y vuelta atrás. Verificación en [`evidencia/05`](evidencia/05-ambiente-produccion.md). La instancia n8n de producción se crea con la cuenta de Pampa en el traspaso |
+| Post-mortem de un incidente histórico | [`docs/post-mortem-stock-fantasma.md`](docs/post-mortem-stock-fantasma.md): línea de tiempo (reproducción con el original), 5 porqués, corrección aplicada y verificación |
+| Comparativa de costo entre dos infraestructuras con punto de quiebre | Hoja *Punto de quiebre* de [`docs/modelo-costos.xlsx`](docs/modelo-costos.xlsx) e [`infraestructura.md`](docs/infraestructura.md) §5: n8n Cloud Pro vs. n8n Community en servidor propio; conviene migrar a partir de ~170 pedidos/día |
+
+## 9. Operación
 
 El [runbook](docs/runbook.md) es para Operaciones: qué mirar cada día, qué significa cada alerta, cómo rastrear un pedido, fallas frecuentes, cómo reintentar a mano y a quién escalar. Responsable técnico: Juan Pablo Lozano Rodríguez.
 
