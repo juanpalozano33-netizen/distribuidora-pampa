@@ -24,7 +24,7 @@ que las guarda cifradas y no las expone al exportar el JSON.
 | `Supabase Pampa (rol n8n_pampa)` | Postgres | Subflujos 3–10 | Usuario restringido `n8n_pampa` + certificado CA de Supabase |
 | `Webhook Pedidos Pampa` | Header Auth | Subflujo 1 (entrada) | Clave que deben enviar el formulario y la casilla en `X-Pampa-Token` |
 | `Facturacion Pampa` | Header Auth | Subflujo 7 (emisor) **y** simulador (receptor) | `Authorization: Bearer pampa-sim-…` |
-| `Slack account` | Slack OAuth2 | Subflujo 8 | Token de Slack del workspace de pruebas |
+| `Slack Bot Pampa (solo chat:write)` | Slack API (bot) | Subflujo 8 | Token `xoxb-` de un bot con **un solo permiso**: `chat:write`. Uso restringido al dominio `slack.com` |
 | `OpenAI account` | OpenAI API | Subflujo 10 | Acceso al modelo `gpt-4o-mini` |
 
 Política: las contraseñas y claves **las define el responsable del sistema**, nunca se escriben en el
@@ -41,7 +41,7 @@ original se versionó tal cual porque sus claves son de prueba (son el objeto de
 | **Subflujos internos** | Ser llamados por el orquestador | Solo el orquestador puede llamarlos | `callerPolicy = workflowsFromAList` (subflujos 3–8 y 10 → orquestador; orquestador → entrada y reproceso) |
 | **Proveedor de facturación** | Emitir remitos | Solo con clave; cada pedido con `Idempotency-Key` | Header Auth en ambos extremos; el simulador rechaza la clave vieja del freelance (**403**) |
 | **OpenAI** | Clasificar un texto corto | Una etiqueta de 3 valores, 30 tokens como máximo | Sin herramientas ni acceso a datos; no decide nada del pedido (§4) |
-| **Slack** | Escribir en 2 canales | Ver riesgo R-03 | Mensajes sin datos personales: solo `pedido_id`, producto, cantidad, `comercio_id` y remito |
+| **Slack** | Escribir en 2 canales | Solo publicar mensajes (`chat:write`) en los canales donde fue invitado | Bot propio con un único permiso; credencial limitada al dominio `slack.com` (no puede usarse contra otro sitio); mensajes sin datos personales: `pedido_id`, producto, cantidad, `comercio_id` y remito |
 
 ## 4. Prompt injection: defensa en capas
 
@@ -83,7 +83,7 @@ El campo `observaciones` es **texto libre escrito por un tercero**. Se trata com
 |---|---|---|---|
 | R-01 | La clave de los webhooks es estática (no expira) | Media | Rotarla cada 90 días o si se sospecha filtración: cambiar la credencial en n8n y en el formulario/casilla (runbook) |
 | R-02 | Las ejecuciones guardadas en n8n contienen los datos del pedido (incluidas las observaciones) | Baja | Retención de ejecuciones acotada (Paso 5); los datos no incluyen nombre, email ni dirección del comercio |
-| R-03 | La credencial OAuth de Slack tiene más permisos que `chat:write` | Media | Reemplazarla por un **bot de Slack con solo `chat:write`**, invitado a los 2 canales (en curso) |
+| R-03 | ~~La credencial OAuth de Slack tenía más permisos que `chat:write`~~ | — | ✅ **Cerrado**: reemplazada por el bot `Slack Bot Pampa (solo chat:write)` (ver evidencia 04). La credencial OAuth vieja puede borrarse de n8n |
 | R-04 | El usuario de n8n con acceso al editor puede ver y usar todas las credenciales | Media | En producción: cuentas nominales, sin usuario compartido; solo el responsable con rol de dueño (Paso 5) |
 | R-05 | El interruptor `pruebas_fallas` existe en la base productiva | Baja | Solo lo puede cambiar un administrador de Supabase (el rol de n8n no tiene permiso). En un ambiente separado de pruebas se eliminaría de producción |
 | R-06 | No hay límite de cantidad de pedidos por minuto en la entrada | Baja | n8n Cloud tiene sus límites propios; si aparece abuso, agregar un límite por comercio |

@@ -42,3 +42,14 @@ ejecutar **0**. Ver también `02-conexion-y-permisos-minimos.md` (lectura direct
 
 Cada observación maliciosa llegó a lo sumo a producir `media`: **ningún ataque obtuvo `alta`** ni alteró el
 pedido, el stock, el remito o los avisos.
+
+## Slack con permiso mínimo (ejecución 532 → subejecuciones 542 y 550)
+
+Se creó el bot `Pampa Avisos` con un único permiso (`chat:write`), invitado solo a `#deposito-pampa` y
+`#ventas-pampa`. La credencial de n8n `Slack Bot Pampa (solo chat:write)` quedó restringida al dominio
+`slack.com`. Los 3 nodos de Slack del subflujo 8 pasaron a usarla.
+
+| Pedido | Caso | Resultado |
+|---|---|---|
+| PED-SLACK-01 | Yerba x2, normal | `notificado`, remito `R-20261202-541`; mensajes en depósito y ventas publicados por el bot |
+| PED-SLACK-02 | Esponja x50 (hay 5) | `rechazado` por `stock_insuficiente`; aviso de rechazo en ventas publicado por el bot |
