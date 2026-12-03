@@ -61,3 +61,18 @@ Las 5 alertas enviadas llegaron a `#alertas-pampa`; la sexta quedó agrupada, co
 | Prioridad para revisar a mano | PED-TEST-004 (intento de prompt injection), PED-TEST-018 |
 | Stock bajo el umbral | Aceite 8 (umbral 25), Detergente 10 (15), Esponja 2 (30) |
 | Alertas 24 h | 6 |
+
+## 4. Verificación posterior: limpieza de credenciales del subflujo 8 (02/12/2026, 21:07 hora Colombia)
+
+Se quitó de los 3 nodos de Slack del subflujo 8 la referencia sin uso a la credencial OAuth2 "Slack account". Se mantuvieron los mismos parámetros, IDs, reintentos y conexiones. La versión anterior queda en el historial del workflow (`49671440…`) para volver atrás si hiciera falta.
+
+Prueba: un pedido de producto inexistente, `PED-TEST-LIMPIEZA-01`, enviado al webhook web (ejecución 730 → orquestador 732 → subflujo 8 ejecución 738).
+
+| Control | Resultado |
+|---|---|
+| Respuesta al emisor | HTTP **422** `rechazado`, motivo `producto_inexistente` |
+| Aviso a `#ventas-pampa` | Slack `ok: true`, publicado por el bot **Pampa Avisos** |
+| Stock | Sin cambios (Lavandina 113, Yerba 195, Papel 55, Esponja 2, Aceite 8, Detergente 10) |
+| Pedidos en la base | 12: los 11 del plan + este rechazado |
+
+El workflow temporal de la prueba se archivó. La credencial "Slack account" **no se borró**, porque la usan otros workflows de la instancia (proyecto BrightHome y onboarding del Módulo 2).
