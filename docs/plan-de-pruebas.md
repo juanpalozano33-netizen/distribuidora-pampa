@@ -35,10 +35,26 @@
 | T14 | Proveedor de facturación caído | 202 `aceptado_en_proceso`; stock descontado una vez; alerta `remito_fallo` | ✅ estado `stock_descontado`, alerta publicada en `#alertas-pampa` | ej. 632, 639 |
 | T15 | Base de datos caída al recibir | 500 "reintente con el mismo número"; alerta `error_interno` | ✅ | ej. 640–641 |
 | T16 | Error no controlado → red de seguridad | Alerta `error_workflow` del workflow 12 | ✅ se disparó en T15 (orquestador falló en producción) | ej. 642 |
-| T17 | Pedido con 5 reintentos agotados | Alerta `reintentos_agotados` en la siguiente corrida del reproceso; figura en el resumen | ⏳ | — |
+| T17 | Pedido con 5 reintentos agotados (simulado) | Alerta `reintentos_agotados` en la siguiente corrida **automática**; figura en el resumen; **se resuelve con el procedimiento del runbook** | ✅ alerta a las 00:30 (programada) publicada en Slack; marcado `alertado_en`; runbook §4.2 aplicado (remito manual `R-MANUAL-017`) → `notificado` a las 00:45 **sin pedir otro remito** | ej. 659, 672; corrida 00:45 |
 | T18 | OpenAI caído | Pedido despachado igual; prioridad `media` + revisar (`ia_no_disponible`) | ✅ remito `R-20261202-656`, notificado | ej. 647 |
 | T19 | Resumen diario | Mensaje con totales, "requieren atención", prioridades a revisar y stock bajo | ✅ detectó PED-TEST-017, 2 prioridades a revisar, 3 productos bajo umbral | ej. 658 |
-| T20 | Recuperación automática (T12, T13, T14) | Al volver la fuente/proveedor, el reproceso programado completa los pedidos **sin repetir pasos** | ⏳ | — |
+| T20 | Recuperación automática (T12, T13, T14) | Al volver la fuente/proveedor, el reproceso **programado** completa los pedidos **sin repetir pasos** | ✅ 00:30: PED-TEST-012 y 013 → `notificado`. 00:45: PED-TEST-014 → `notificado` con **1** solo descuento y **1** solo remito (verificado en el log) | ej. 659 y corrida 00:45 |
+
+## Conciliación final de stock
+
+Con la base limpia al inicio, después de los 20 casos:
+
+| Producto | Inicial | Descuentos esperados | Final | Resultado |
+|---|---|---|---|---|
+| Lavandina Clasica 1L | 120 | −5 (T01) −2 (T13) | **113** | ✅ |
+| Yerba Mate 1kg | 200 | −4 (T12) −1 (T18) | **195** | ✅ |
+| Papel Higienico x4 | 60 | −2 (T08) −3 (T14) | **55** | ✅ |
+| Esponja Multiuso x3 | 5 | −3 (T09) | **2** | ✅ |
+| Aceite de Girasol 900ml | 8 | — (T04 rechazado) | **8** | ✅ |
+| Detergente Ultra 5L | 10 | — (T15 no entró; T17 simulado sin descuento) | **10** | ✅ |
+
+Estado final de los 11 pedidos registrados: **8 `notificado`, 3 `rechazado`, 0 trabados**. 78 eventos en
+`log_eventos`.
 
 ## Hallazgos y correcciones durante las pruebas
 
@@ -47,6 +63,7 @@
 | 1 | Si la base no responde, la alerta tampoco salía (dependía de registrarse primero) | El registro de la alerta continúa ante error y la alerta se envía igual |
 | 2 | Primera alerta de stock no llegó: canal `#alertas-pampa` inexistente (`channel_not_found`) | Se creó el canal e invitó al bot; agregado a "Fallas frecuentes" del runbook |
 | 3 | Ante una caída de la base, llegan **dos** alertas del mismo incidente (`error_interno` + `error_workflow`) | Se acepta: la segunda es la que cubre fallas del reproceso automático. Documentado en el runbook |
+| 5 | El runbook §4.2 (remito manual) no reseteaba los intentos: un pedido con 5 intentos no habría sido retomado | Se agregó el `update … intentos = 0` al procedimiento y se re-probó con T17 |
 | 4 | Los pedidos rechazados por stock igual consumen una clasificación de IA (la IA corre antes de confirmar) | Se acepta: costo marginal (≈300 tokens) frente a la simplicidad del flujo. Ver modelo de costos |
 
 ## Fuera del alcance de estas pruebas
