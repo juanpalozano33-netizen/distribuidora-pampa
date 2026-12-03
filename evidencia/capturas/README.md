@@ -8,7 +8,7 @@ Tomadas el 02/12/2026 del ambiente de **pruebas**, después de correr el plan de
 
 El bot **Pampa Avisos** publicó en el canal las alertas de los casos T14 (remito que no sale), T15 (error interno al recibir), T16 (red de seguridad, workflow 12), el resumen y T17 (pedido que agotó los 5 reintentos). Cada alerta dice **qué pasó, dónde, el impacto y qué hacer**, e incluye el link a la ejecución en n8n. Ninguna lleva datos personales del comercio. Ver [plan de pruebas](../../docs/plan-de-pruebas.md) y [evidencia 06](../06-logs-plan-de-pruebas.md).
 
-> La alerta de T12 (fuente de stock caída) no aparece porque se disparó antes de invitar al bot al canal. Es el hallazgo 2 del plan de pruebas (`channel_not_found`), que se corrigió invitando al bot.
+> La alerta de T12 (fuente de stock caída) no aparece porque se disparó cuando el canal todavía no existía. Es el hallazgo 2 del plan de pruebas (`channel_not_found`), que se corrigió creando el canal e invitando al bot.
 
 ## 02 — Resumen para Operaciones
 
