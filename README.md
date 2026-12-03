@@ -53,7 +53,7 @@ supabase/pruebas/       002: datos de ejemplo del curso (solo pruebas)
 supabase/produccion/    900: bloqueo de interruptores de simulación (solo producción)
 docs/                   diagnóstico, inventario de fallas, auditoría de seguridad, plan de pruebas,
                         infraestructura, modelo de costos (.xlsx), runbook, arquitectura.png
-evidencia/              corridas del original y del refactor, con números de ejecución
+evidencia/              corridas del original y del refactor, con números de ejecución, y capturas/ de Slack, n8n y Supabase
 dataset/                material del curso (pedidos de prueba)
 .env.example            nombres de todas las variables/secretos (sin valores)
 ```
