@@ -1,6 +1,7 @@
 # Distribuidora Pampa — Sistema de pedidos refactorizado
 
-Proyecto Integrador – Módulo 3. 
+Proyecto Integrador – Módulo 3.
+
 Autor: Juan Pablo Lozano Rodríguez.
 
 > **Pregunta de Rubén Ledesma (jefe de Operaciones):** "Si el lunes que viene esto falla, ¿yo me entero y sé qué hacer?"
