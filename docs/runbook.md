@@ -184,7 +184,7 @@ un pedido, o reenviar un pedido con **otro** número.
 
 | Situación | A quién | Qué mandarle |
 |---|---|---|
-| Error que no está en la sección 4, `permission denied`, app de Slack desinstalada | Responsable técnico del sistema: **[completar nombre y contacto]** | El link "Ver la ejecución en n8n" de la alerta y el número de pedido |
+| Error que no está en la sección 4, `permission denied`, app de Slack desinstalada | Responsable técnico del sistema: **Juan Pablo Lozano Rodríguez** (contacto: ver la ficha interna de proveedores de Pampa; no se publica en este repositorio) | El link "Ver la ejecución en n8n" de la alerta y el número de pedido |
 | Supabase caído más de 1 hora | Responsable técnico + aviso a Ventas | — |
 | Proveedor de facturación caído | Soporte del proveedor | Números de pedido afectados (sección 3, consulta de trabados) |
 | Sospecha de clave filtrada | Responsable técnico, **el mismo día** | Rotar credenciales (sección 7) |
@@ -197,5 +197,5 @@ un pedido, o reenviar un pedido con **otro** número.
 |---|---|---|
 | 90 días | Rotar la clave de los webhooks (`X-Pampa-Token`) | En n8n editar la credencial `Webhook Pedidos Pampa` y actualizar la misma clave en el formulario web y la casilla de ventas, **el mismo día** |
 | 90 días | Rotar la contraseña de la base | `alter role n8n_pampa with password '…';` en Supabase y pegarla en la credencial (ver 4.6) |
-| Mensual | Revisar costos | Ver `modelo-costos.xlsx` y el uso real en n8n y Supabase |
+| Mensual | Revisar costos y cuota | Ver `modelo-costos.xlsx`. En n8n → **Settings → Usage**: si las ejecuciones del mes pasan del 80% de la cuota dos meses seguidos, avisar al responsable técnico (ver `infraestructura.md` §5) |
 | Si se pausa el sistema | Dejar de recibir pedidos | n8n → **Pampa | 1 Entrada de pedidos** → **Unpublish**. Los formularios recibirán error; avisar a ventas |
