@@ -140,6 +140,7 @@ El [runbook](docs/runbook.md) es para Operaciones: qué mirar cada día, qué si
 
 ### Notas de la instancia de desarrollo
 
+- Para validar el runbook con otra persona (opcional en la consigna) está la guía [`docs/handoff-cruzado.md`](docs/handoff-cruzado.md).
 - Los workflows de prueba temporales están archivados; se conserva sin publicar `Pampa | Plan de pruebas (ejecutable)` para pruebas de regresión.
 - Se conserva sin publicar la copia del original usada en el diagnóstico (solo se cambiaron IDs de tablas y la URL del simulador).
 - En la instancia, los nodos de Slack del subflujo 8 conservan una referencia sin uso a una credencial de pruebas anterior; el JSON exportado ya no la tiene.
