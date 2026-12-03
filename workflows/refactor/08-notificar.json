@@ -1,0 +1,356 @@
+{
+  "name": "Pampa | 8 Notificar deposito y ventas",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB"
+  },
+  "description": "Avisa al depósito y a ventas por Slack cuando un pedido está listo (o a ventas cuando se rechaza), una sola vez por pedido y sin datos personales del comercio.",
+  "connections": {
+    "Recibir aviso": {
+      "main": [
+        [
+          {
+            "node": "Leer estado del pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer estado del pedido": {
+      "main": [
+        [
+          {
+            "node": "Es un rechazo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es un rechazo?": {
+      "main": [
+        [
+          {
+            "node": "Avisar rechazo a ventas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tiene remito y falta avisar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tiene remito y falta avisar?": {
+      "main": [
+        [
+          {
+            "node": "Avisar al deposito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ya avisado o no corresponde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al deposito": {
+      "main": [
+        [
+          {
+            "node": "Avisar a ventas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar a ventas": {
+      "main": [
+        [
+          {
+            "node": "Marcar como notificado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "1f3cba5e-6178-4c83-b90f-011018df87bf",
+      "name": "Recibir aviso",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "1d5d6b3a-0e3d-4033-a946-c8c15aad5208",
+      "name": "Leer estado del pedido",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from estado_pedido($1)",
+        "options": {
+          "queryReplacement": "={{ [ $json.pedido_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "84379a72-2537-4793-b826-fc16c62b1b35",
+      "name": "Es un rechazo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Recibir aviso\").item.json.tipo }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "rechazado"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "fcfa2883-7551-4e68-ac2b-b9cc261d670d",
+      "name": "Avisar rechazo a ventas",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ventas-pampa"
+        },
+        "messageType": "text",
+        "text": "={{ \":x: *Pedido \" + $(\"Recibir aviso\").item.json.pedido_id + \" RECHAZADO*\\nMotivo: `\" + ($(\"Recibir aviso\").item.json.motivo || \"sin motivo\") + \"`\\nComercio: \" + ($json.comercio_id || \"-\") + \" · Producto: \" + ($json.producto || \"-\") + \" x\" + ($json.cantidad ?? \"-\") + \"\\n_Qué hacer: contactar al comercio por el canal habitual y, si corresponde, cargar un pedido nuevo con otro número._\" }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "53a9f33b-028b-4d99-9aa3-d841f554fdf4",
+      "credentials": {
+        "slackApi": {
+          "id": "Oy0ZuzyhXGh7xesE",
+          "name": "Slack Bot Pampa (solo chat:write)"
+        }
+      }
+    },
+    {
+      "id": "32971f2b-5b85-4443-a4d1-807193403c18",
+      "name": "Tiene remito y falta avisar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Leer estado del pedido\").item.json.estado }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "remito_emitido"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "3512e8b0-1a6f-4700-9c0d-7f38bfe55a29",
+      "name": "Avisar al deposito",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "deposito-pampa"
+        },
+        "messageType": "text",
+        "text": "={{ \":package: *Preparar pedido \" + $(\"Recibir aviso\").item.json.pedido_id + \"*  ·  Prioridad: *\" + ($(\"Leer estado del pedido\").item.json.prioridad_ia || \"sin clasificar\").toUpperCase() + \"*\" + ($(\"Leer estado del pedido\").item.json.revisar_prioridad ? \" (revisar a mano)\" : \"\") + \"\\n\" + $(\"Leer estado del pedido\").item.json.producto + \" x\" + $(\"Leer estado del pedido\").item.json.cantidad + \" · Comercio \" + $(\"Leer estado del pedido\").item.json.comercio_id + \"\\nRemito: \" + $(\"Leer estado del pedido\").item.json.nro_remito + ($(\"Recibir aviso\").item.json.bajo_umbral ? \"\\n:warning: Stock bajo el umbral de reposición: quedan \" + $(\"Recibir aviso\").item.json.stock_restante + \". Avisar a compras.\" : \"\") }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "cac0c60b-d469-4c0d-9573-02c060976aa4",
+      "credentials": {
+        "slackApi": {
+          "id": "Oy0ZuzyhXGh7xesE",
+          "name": "Slack Bot Pampa (solo chat:write)"
+        }
+      }
+    },
+    {
+      "id": "297648ef-c245-4c2b-a941-5da30328808a",
+      "name": "Avisar a ventas",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ventas-pampa"
+        },
+        "messageType": "text",
+        "text": "={{ \":white_check_mark: Pedido \" + $(\"Recibir aviso\").item.json.pedido_id + \" confirmado y enviado al depósito. Remito \" + $(\"Leer estado del pedido\").item.json.nro_remito + \".\" }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "8c979c22-0877-4dcf-b320-6b84f42eb37d",
+      "credentials": {
+        "slackApi": {
+          "id": "Oy0ZuzyhXGh7xesE",
+          "name": "Slack Bot Pampa (solo chat:write)"
+        }
+      }
+    },
+    {
+      "id": "06ac313c-7acd-48b3-b19a-4f3ddbb886a1",
+      "name": "Marcar como notificado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from marcar_notificado($1)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Recibir aviso\").item.json.pedido_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "6e3740dd-946a-404d-a021-71394b0c90a7",
+      "name": "Ya avisado o no corresponde",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        288
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "z1",
+              "name": "continuar",
+              "value": "={{ $(\"Leer estado del pedido\").item.json.estado === \"notificado\" }}",
+              "type": "boolean"
+            },
+            {
+              "id": "z2",
+              "name": "estado_pedido",
+              "value": "={{ $(\"Leer estado del pedido\").item.json.estado }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

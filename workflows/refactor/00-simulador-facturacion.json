@@ -1,0 +1,63 @@
+{
+  "name": "Pampa - Simulador Proveedor de Facturacion (SOLO PRUEBAS)",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "description": "Simula la API del proveedor de facturación (ficticio en el material del curso). Recibe el pedido y responde un número de remito. Solo para pruebas.",
+  "connections": {
+    "Recibir Solicitud de Remito": {
+      "main": [
+        [
+          {
+            "node": "Responder Numero de Remito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "627fc552-686c-4f04-83a0-c16c00fd2ecc",
+      "name": "Recibir Solicitud de Remito",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pampa-facturacion-simulada/v1/remitos",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "webhookId": "57b49fd0-418b-45bf-bf9b-1c021615df59",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jS8xdIBufDZnGlRE",
+          "name": "Facturacion Pampa"
+        }
+      }
+    },
+    {
+      "id": "332bd13a-236a-4f98-bd0e-ec8c1e953c58",
+      "name": "Responder Numero de Remito",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"nro_remito\": \"R-\" + $now.toFormat(\"yyyyMMdd\") + \"-\" + $execution.id, \"pedido_id\": $json.body.pedido_id, \"simulado\": true } }}",
+        "options": {
+          "responseCode": 201
+        }
+      }
+    }
+  ]
+}

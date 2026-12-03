@@ -1,0 +1,120 @@
+{
+  "name": "Pampa | 12 Capturar errores (red de seguridad)",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "description": "Red de seguridad: se dispara sola cuando cualquier workflow de Pampa falla de forma no controlada y manda la alerta accionable con el link a la ejecución.",
+  "connections": {
+    "Cuando un workflow falla": {
+      "main": [
+        [
+          {
+            "node": "Preparar alerta de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta de error": {
+      "main": [
+        [
+          {
+            "node": "11 Enviar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "c6de9ee8-54cd-47b4-ac03-6bbd8a0e7f3d",
+      "name": "Cuando un workflow falla",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "22772060-8187-43de-8561-35f93fb55c6d",
+      "name": "Preparar alerta de error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0",
+              "name": "tipo",
+              "value": "error_workflow",
+              "type": "string"
+            },
+            {
+              "id": "e1",
+              "name": "clave",
+              "value": "={{ \"error_workflow:\" + ($json.workflow?.name || \"?\") + \":\" + ($json.execution?.lastNodeExecuted || \"?\") }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "paso",
+              "value": "={{ ($json.workflow?.name || \"workflow desconocido\") + \" → nodo \" + ($json.execution?.lastNodeExecuted || \"?\") }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "error",
+              "value": "={{ $json.execution?.error?.message || $json.trigger?.error?.message || \"sin detalle\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e4",
+              "name": "execution_id",
+              "value": "={{ $json.execution?.id || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e5",
+              "name": "url",
+              "value": "={{ $json.execution?.url || \"\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6f74cd19-da42-431d-898b-10d7e1fd53ce",
+      "name": "11 Enviar alerta",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Bab1B904CZ4xALdB"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ]
+}

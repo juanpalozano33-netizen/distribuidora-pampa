@@ -1,0 +1,113 @@
+{
+  "name": "Pampa | 3 Validar pedido",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB"
+  },
+  "description": "Revisa que los datos del pedido estén completos, que la cantidad tenga sentido y que el comercio exista y esté activo. No escribe nada.",
+  "connections": {
+    "Recibir pedido": {
+      "main": [
+        [
+          {
+            "node": "Validar formato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar formato": {
+      "main": [
+        [
+          {
+            "node": "Verificar comercio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar comercio": {
+      "main": [
+        [
+          {
+            "node": "Resultado de la validacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "165b3a87-63b6-48d2-a254-5c0fbd7bec37",
+      "name": "Recibir pedido",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "6b872265-b5c7-43e0-8db4-c40d1cd10773",
+      "name": "Validar formato",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Limpia y valida los datos del pedido. No consulta nada externo.\nconst p = $json;\nconst limpio = (v) => (v === undefined || v === null) ? '' : String(v).trim();\nconst pedido = {\n  pedido_id: limpio(p.pedido_id),\n  canal: limpio(p.canal).toLowerCase(),\n  comercio_id: limpio(p.comercio_id).toUpperCase(),\n  producto: limpio(p.producto).replace(/\\s+/g, ' '),\n  cantidad: Number(p.cantidad),\n  observaciones: limpio(p.observaciones),\n};\nconst errores = [];\nif (!pedido.pedido_id) errores.push('pedido_id_vacio');\nelse if (!/^[A-Za-z0-9_-]{1,64}$/.test(pedido.pedido_id)) errores.push('pedido_id_invalido');\nif (!['web', 'ventas'].includes(pedido.canal)) errores.push('canal_invalido');\nif (!pedido.comercio_id) errores.push('comercio_id_vacio');\nif (!pedido.producto) errores.push('producto_vacio');\nelse if (pedido.producto.length > 100) errores.push('producto_demasiado_largo');\nif (!Number.isInteger(pedido.cantidad) || pedido.cantidad < 1) errores.push('cantidad_invalida');\nelse if (pedido.cantidad > 1000) errores.push('cantidad_excede_maximo');\nif (pedido.observaciones.length > 500) pedido.observaciones = pedido.observaciones.slice(0, 500);\nif (!Number.isFinite(pedido.cantidad)) pedido.cantidad = null;\nreturn { json: { ...pedido, errores } };"
+      }
+    },
+    {
+      "id": "e7015055-e0f4-46a0-9a0c-d3b6e7f39dfb",
+      "name": "Verificar comercio",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from verificar_comercio($1)",
+        "options": {
+          "queryReplacement": "={{ [ $json.comercio_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "2d4c486b-1e3b-4665-aff0-bc09019a3e30",
+      "name": "Resultado de la validacion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base = $('Validar formato').item.json;\nconst c = $json;\nconst errores = [...base.errores];\nif (base.comercio_id) {\n  if (!c.existe) errores.push('comercio_inexistente');\n  else if (!c.activo) errores.push('comercio_inactivo');\n}\nreturn { json: {\n  pedido_id: base.pedido_id, canal: base.canal, comercio_id: base.comercio_id,\n  producto: base.producto, cantidad: base.cantidad, observaciones: base.observaciones,\n  valido: errores.length === 0, motivo: errores.length ? errores.join(',') : null\n} };"
+      }
+    }
+  ]
+}

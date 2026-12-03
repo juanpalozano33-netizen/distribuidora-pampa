@@ -1,0 +1,232 @@
+{
+  "name": "Pampa | 5 Consultar stock (reintentos con backoff)",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB"
+  },
+  "description": "Averigua si hay disponibilidad del producto; si la fuente de stock no responde reintenta 3 veces esperando 2, 4 y 8 segundos, y si sigue caída devuelve fuente_ok=false (el pedido no se pierde).",
+  "connections": {
+    "Recibir pedido": {
+      "main": [
+        [
+          {
+            "node": "Consultar fuente de stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar fuente de stock": {
+      "main": [
+        [
+          {
+            "node": "Fuente respondio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quedan reintentos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quedan reintentos?": {
+      "main": [
+        [
+          {
+            "node": "Esperar 2, 4 y 8 segundos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fuente no responde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 2, 4 y 8 segundos": {
+      "main": [
+        [
+          {
+            "node": "Consultar fuente de stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "e4f70a0d-9a51-4e1a-96e2-05f4fab2cadc",
+      "name": "Recibir pedido",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "c383a1e6-a86c-481c-a423-9b449386805a",
+      "name": "Consultar fuente de stock",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from consultar_stock($1)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Recibir pedido\").first().json.producto ] }}"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "b8a1e1cd-c5a6-4dab-bf75-802e9ce8206e",
+      "name": "Fuente respondio",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        100
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "fuente_ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "f2",
+              "name": "existe",
+              "value": "={{ $json.existe }}",
+              "type": "boolean"
+            },
+            {
+              "id": "f3",
+              "name": "stock_actual",
+              "value": "={{ $json.stock_actual }}",
+              "type": "number"
+            },
+            {
+              "id": "f4",
+              "name": "reintentos_usados",
+              "value": "={{ $(\"Consultar fuente de stock\").runIndex }}",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "23bad3d5-6ed8-4f4d-a8c7-aa3508a31309",
+      "name": "Quedan reintentos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $runIndex }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": 3
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "984a372b-001a-4b96-ba1d-c44918315a7b",
+      "name": "Esperar 2, 4 y 8 segundos",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        260
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Math.pow(2, $runIndex + 1) }}",
+        "unit": "seconds"
+      },
+      "webhookId": "809feae2-74d5-458a-bd7c-532ef35c69b1"
+    },
+    {
+      "id": "bf7fcc30-273e-4ae8-872e-43b1f0958acc",
+      "name": "Fuente no responde",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        820,
+        440
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "fuente_ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "n2",
+              "name": "error",
+              "value": "={{ $json.message || ($json.error && $json.error.message) || (typeof $json.error === 'string' ? $json.error : 'fuente de stock sin respuesta') }}",
+              "type": "string"
+            },
+            {
+              "id": "n3",
+              "name": "reintentos_usados",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

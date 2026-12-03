@@ -1,0 +1,159 @@
+{
+  "name": "Pampa | 6 Confirmar y descontar stock",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB"
+  },
+  "description": "Confirma el pedido contra el stock real y recién después descuenta el stock (nunca antes). Si no alcanza, el pedido queda rechazado. Repetirlo no descuenta dos veces.",
+  "connections": {
+    "Recibir pedido": {
+      "main": [
+        [
+          {
+            "node": "1 Confirmar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 Confirmar pedido": {
+      "main": [
+        [
+          {
+            "node": "Confirmado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmado?": {
+      "main": [
+        [
+          {
+            "node": "2 Descontar stock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedido no confirmado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "b2257f40-3557-458f-ae05-497ec5b2cf8a",
+      "name": "Recibir pedido",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "0cc52066-a67a-47ba-b6fe-53196f6bc4c9",
+      "name": "1 Confirmar pedido",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from confirmar_pedido($1)",
+        "options": {
+          "queryReplacement": "={{ [ $json.pedido_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "f208bba4-4d87-453a-a132-a696f4da58fa",
+      "name": "Confirmado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.continuar }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "550c14ed-d03a-4726-a6f8-f9bf10ba5264",
+      "name": "2 Descontar stock",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from descontar_stock($1)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Recibir pedido\").item.json.pedido_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "c69799b5-f00d-4a09-be10-077fb8f22c5c",
+      "name": "Pedido no confirmado",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {}
+    }
+  ]
+}

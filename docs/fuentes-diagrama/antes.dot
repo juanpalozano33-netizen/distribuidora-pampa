@@ -1,0 +1,19 @@
+digraph G { rankdir=TB; fontname="DejaVu Sans"; labelloc=t; fontsize=22;
+label="ANTES — flujo original (1 workflow, 39 nodos, cuenta del freelance)";
+node [shape=box style="rounded,filled" fillcolor="#F2F2F2" fontname="DejaVu Sans" fontsize=12];
+edge [fontname="DejaVu Sans" fontsize=10];
+wh [label="2 webhooks SIN autenticación\n(web y ventas — 17 nodos copiados por canal)" fillcolor="#F8CBAD"];
+val [label="Normalizar y validar\n(campos, cantidad, comercio activo)"];
+sil [label="fin silencioso\n(nadie se entera)" shape=ellipse fillcolor="#FF9999"];
+st [label="Consultar stock\n(Google Sheets, clave en el nodo)" fillcolor="#F8CBAD"];
+desc [label="DESCONTAR STOCK\nantes de confirmar, sin validar que alcance\n(stock puede quedar negativo)" fillcolor="#FF9999"];
+reg [label="Registrar pedido 'confirmado'\nSIN chequear duplicado" fillcolor="#FF9999"];
+sl [label="Slack depósito + ventas\n(ok:false se toma como éxito)" fillcolor="#F8CBAD"];
+rem [label="Emitir remito\n(sin reintentos)" fillcolor="#F8CBAD"];
+ia [label="OpenAI lee observaciones crudas\n(prompt injection)" fillcolor="#F8CBAD"];
+ult [label="Actualizar último pedido"];
+nada [label="Sin manejo de errores · sin logs · sin alertas\n8 nodos con credenciales escritas adentro" shape=note fillcolor="#FFE699"];
+wh->val; val->sil [label="inválido"]; val->st; st->sil [label="falla"]; st->desc->reg;
+reg->sl; reg->rem; reg->ia; reg->ult;
+{rank=same; sl; rem; ia; ult}
+}

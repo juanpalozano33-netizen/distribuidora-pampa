@@ -1,0 +1,148 @@
+{
+  "name": "Pampa | 4 Registrar pedido (anti-duplicados)",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB"
+  },
+  "description": "Anota el número de pedido una sola vez; si ya existe devuelve \"duplicado\" y su estado actual (idempotencia). Los pedidos inválidos quedan registrados como rechazados con su motivo.",
+  "connections": {
+    "Recibir pedido validado": {
+      "main": [
+        [
+          {
+            "node": "Tiene numero de pedido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tiene numero de pedido?": {
+      "main": [
+        [
+          {
+            "node": "Registrar una sola vez",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No registrable (sin numero)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "8c47b93f-c13e-4326-bf77-7aeb0ad3740d",
+      "name": "Recibir pedido validado",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "414c318a-8875-4e3f-8b58-4d833c2f6e4b",
+      "name": "Tiene numero de pedido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pedido_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "e116d145-a843-4968-ac9a-dda9679a7d3b",
+      "name": "Registrar una sola vez",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from registrar_pedido($1, $2, $3, $4, $5, $6, $7, $8)",
+        "options": {
+          "queryReplacement": "={{ [ $json.pedido_id, $json.canal, $json.comercio_id, $json.producto, $json.cantidad, $json.observaciones, $json.valido, $json.motivo ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "448bfd00-319c-48e1-9f5e-3f6574943a0d",
+      "name": "No registrable (sin numero)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "resultado",
+              "value": "no_registrable",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "estado_pedido",
+              "value": "rechazado",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "motivo",
+              "value": "={{ $json.motivo }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1630 @@
+{
+  "name": "Pampa | 2 Orquestador de pedidos",
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "as64u1PDsKTmV0HV,reSFB5TW4N3Om9so",
+    "errorWorkflow": "T8r3uVIevRxSrucl"
+  },
+  "description": "Llama a los demás subflujos en el orden correcto (validar, registrar, stock, confirmar y descontar, remito, avisar) y decide en qué estado queda el pedido. En modo reproceso retoma desde el stock.",
+  "connections": {
+    "Recibir pedido": {
+      "main": [
+        [
+          {
+            "node": "Pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido": {
+      "main": [
+        [
+          {
+            "node": "Es reproceso?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es reproceso?": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta de stock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3 Validar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar consulta de stock": {
+      "main": [
+        [
+          {
+            "node": "5 Consultar stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 Consultar stock": {
+      "main": [
+        [
+          {
+            "node": "La fuente respondio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "La fuente respondio?": {
+      "main": [
+        [
+          {
+            "node": "Preparar confirmacion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar alerta: stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar confirmacion": {
+      "main": [
+        [
+          {
+            "node": "6 Confirmar y descontar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 Confirmar y descontar": {
+      "main": [
+        [
+          {
+            "node": "Stock descontado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock descontado?": {
+      "main": [
+        [
+          {
+            "node": "Preparar remito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar remito": {
+      "main": [
+        [
+          {
+            "node": "7 Emitir remito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7 Emitir remito": {
+      "main": [
+        [
+          {
+            "node": "Preparar aviso de despacho",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar alerta: remito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso de despacho": {
+      "main": [
+        [
+          {
+            "node": "8 Notificar despacho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8 Notificar despacho": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: aceptado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar alerta: aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso de rechazo": {
+      "main": [
+        [
+          {
+            "node": "8 Notificar rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8 Notificar rechazo": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: rechazado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dejar en cola de reintento": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: pendiente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 Validar pedido": {
+      "main": [
+        [
+          {
+            "node": "4 Registrar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 Registrar pedido": {
+      "main": [
+        [
+          {
+            "node": "Segun el registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Segun el registro": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: duplicado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta: rechazado sin numero",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar clasificacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar fallo del remito": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: aceptado, en proceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar fallo del aviso": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: aceptado, en proceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar clasificacion": {
+      "main": [
+        [
+          {
+            "node": "10 Clasificar prioridad (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 Clasificar prioridad (IA)": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta de stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta: stock": {
+      "main": [
+        [
+          {
+            "node": "11 Alertar (stock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 Alertar (stock)": {
+      "main": [
+        [
+          {
+            "node": "Dejar en cola de reintento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta: remito": {
+      "main": [
+        [
+          {
+            "node": "11 Alertar (remito)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 Alertar (remito)": {
+      "main": [
+        [
+          {
+            "node": "Anotar fallo del remito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta: aviso": {
+      "main": [
+        [
+          {
+            "node": "11 Alertar (aviso)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 Alertar (aviso)": {
+      "main": [
+        [
+          {
+            "node": "Anotar fallo del aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "063e5bfb-c46d-41c0-9450-2aea3d0d2794",
+      "name": "Recibir pedido",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pedido0",
+              "name": "pedido_id",
+              "value": "={{ String($json.pedido_id ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "pedido1",
+              "name": "canal",
+              "value": "={{ String($json.canal ?? \"\").trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "pedido2",
+              "name": "comercio_id",
+              "value": "={{ String($json.comercio_id ?? \"\").trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "pedido3",
+              "name": "producto",
+              "value": "={{ String($json.producto ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "pedido4",
+              "name": "cantidad",
+              "value": "={{ $json.cantidad }}",
+              "type": "string"
+            },
+            {
+              "id": "pedido5",
+              "name": "observaciones",
+              "value": "={{ $json.observaciones ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "pedido6",
+              "name": "modo",
+              "value": "={{ $json.modo || \"nuevo\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0624d45-f72c-4aa7-ad4d-0dbada5347b0",
+      "name": "Pedido",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.modo }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "reproceso"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "45922627-fb07-4fad-aa84-108110d18737",
+      "name": "Es reproceso?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prepStock0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "prepStock1",
+              "name": "producto",
+              "value": "={{ $(\"Pedido\").first().json.producto }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e6bc7915-fb4d-40ac-9d8f-cab9b2a0644b",
+      "name": "Preparar consulta de stock",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "xtUlbXwLaDStKWN2"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6ac3aa15-cc66-4aa4-8c32-525bf02bab41",
+      "name": "5 Consultar stock",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.fuente_ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "da527080-086f-4007-bdd8-6fa960649641",
+      "name": "La fuente respondio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prepConfirmar0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bde9a543-cc86-49d9-8658-1a24b02f2037",
+      "name": "Preparar confirmacion",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2016,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "mTbj8NtytFcpwrDJ"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5fb6cd56-e0a1-4f1f-b289-7904c03e95fb",
+      "name": "6 Confirmar y descontar",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.continuar }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dbb0aa3f-5ae1-4eba-bb9b-e5ccc0efb237",
+      "name": "Stock descontado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prepRemito0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "edea0498-19e0-42e0-9eaf-2fa1647eb7a0",
+      "name": "Preparar remito",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2688,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "svVQQJQxEMqE37c0"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7c2bc72b-a804-431f-8a21-aee89dea1390",
+      "name": "7 Emitir remito",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2912,
+        192
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prepAviso0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "prepAviso1",
+              "name": "tipo",
+              "value": "confirmado",
+              "type": "string"
+            },
+            {
+              "id": "prepAviso2",
+              "name": "bajo_umbral",
+              "value": "={{ $(\"6 Confirmar y descontar\").first().json.bajo_umbral === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "prepAviso3",
+              "name": "stock_restante",
+              "value": "={{ $(\"6 Confirmar y descontar\").first().json.stock_restante }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e97803eb-69db-4061-9945-161a21cb5672",
+      "name": "Preparar aviso de despacho",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3136,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ghm592I0hbKVmJ1W"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b624e42d-d3a4-4eb4-90dc-cdaf2788fd28",
+      "name": "8 Notificar despacho",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3360,
+        96
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "respAceptado0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "respAceptado1",
+              "name": "resultado",
+              "value": "aceptado",
+              "type": "string"
+            },
+            {
+              "id": "respAceptado2",
+              "name": "estado",
+              "value": "notificado",
+              "type": "string"
+            },
+            {
+              "id": "respAceptado3",
+              "name": "nro_remito",
+              "value": "={{ $(\"7 Emitir remito\").first().json.remito }}",
+              "type": "string"
+            },
+            {
+              "id": "respAceptado4",
+              "name": "mensaje",
+              "value": "Pedido confirmado, remito emitido y depósito avisado.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51ba21f6-70b8-4895-8e8b-d719546d47a7",
+      "name": "Respuesta: aceptado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3584,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prepRechazo0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "prepRechazo1",
+              "name": "tipo",
+              "value": "rechazado",
+              "type": "string"
+            },
+            {
+              "id": "prepRechazo2",
+              "name": "motivo",
+              "value": "={{ $json.motivo }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec9a41cc-e829-4994-9c81-b0f5e6f94512",
+      "name": "Preparar aviso de rechazo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2688,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ghm592I0hbKVmJ1W"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2b4163a9-5795-4575-b14a-7b3ebcc20cf7",
+      "name": "8 Notificar rechazo",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2912,
+        864
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "respRechazado0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "respRechazado1",
+              "name": "resultado",
+              "value": "rechazado",
+              "type": "string"
+            },
+            {
+              "id": "respRechazado2",
+              "name": "estado",
+              "value": "rechazado",
+              "type": "string"
+            },
+            {
+              "id": "respRechazado3",
+              "name": "motivo",
+              "value": "={{ $(\"Preparar aviso de rechazo\").first().json.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "respRechazado4",
+              "name": "mensaje",
+              "value": "El pedido fue rechazado. Ventas fue avisado.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4ba405b3-d4ca-4f36-a8ab-1dde7760d241",
+      "name": "Respuesta: rechazado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3136,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from registrar_fallo($1, 'consultar_stock', $2)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Pedido\").first().json.pedido_id, $(\"Preparar alerta: stock\").first().json.error ] }}"
+        }
+      },
+      "id": "c93b502d-a765-45fc-b9fb-c77151e65eaf",
+      "name": "Dejar en cola de reintento",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2016,
+        576
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "respPendiente0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "respPendiente1",
+              "name": "resultado",
+              "value": "pendiente",
+              "type": "string"
+            },
+            {
+              "id": "respPendiente2",
+              "name": "estado",
+              "value": "={{ $json.estado_pedido }}",
+              "type": "string"
+            },
+            {
+              "id": "respPendiente3",
+              "name": "mensaje",
+              "value": "La fuente de stock no responde. El pedido quedó en cola y se reprocesará automáticamente.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c10de66c-520b-4175-a3f6-80a27bf8afd0",
+      "name": "Respuesta: pendiente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "jyZw3k3i4xcoIQwo"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "af8c7e51-2db9-4769-8c22-099da4850caa",
+      "name": "3 Validar pedido",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a1oFHWFi59qjyeII"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "285244dc-17cc-4ac3-89db-b76a7545e8df",
+      "name": "4 Registrar pedido",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.resultado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "duplicado"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "duplicado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.resultado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "no_registrable"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sin numero"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado_pedido }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "rechazado"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rechazado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado_pedido }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "recibido"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recibido"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7cc068bb-d48a-4509-8474-f453d1df8d85",
+      "name": "Segun el registro",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "respDuplicado0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "respDuplicado1",
+              "name": "resultado",
+              "value": "duplicado",
+              "type": "string"
+            },
+            {
+              "id": "respDuplicado2",
+              "name": "estado",
+              "value": "={{ $json.estado_pedido }}",
+              "type": "string"
+            },
+            {
+              "id": "respDuplicado3",
+              "name": "nro_remito",
+              "value": "={{ $json.nro_remito }}",
+              "type": "string"
+            },
+            {
+              "id": "respDuplicado4",
+              "name": "mensaje",
+              "value": "El pedido ya había sido recibido. No se procesó de nuevo.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "21f5d7b2-f8ce-4421-a1f0-6e9d41157b95",
+      "name": "Respuesta: duplicado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "respSinNumero0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "respSinNumero1",
+              "name": "resultado",
+              "value": "rechazado",
+              "type": "string"
+            },
+            {
+              "id": "respSinNumero2",
+              "name": "estado",
+              "value": "rechazado",
+              "type": "string"
+            },
+            {
+              "id": "respSinNumero3",
+              "name": "motivo",
+              "value": "={{ $json.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "respSinNumero4",
+              "name": "mensaje",
+              "value": "El pedido no tiene número válido y no se pudo registrar.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a8004e63-41ac-4f75-ae17-dd2addde90e9",
+      "name": "Respuesta: rechazado sin numero",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from registrar_fallo($1, 'emitir_remito', $2)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Pedido\").first().json.pedido_id, $(\"Preparar alerta: remito\").first().json.error ] }}"
+        }
+      },
+      "id": "40591573-b8bf-41e5-9b6f-5d74da63070e",
+      "name": "Anotar fallo del remito",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3584,
+        384
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "respEnProceso0",
+              "name": "pedido_id",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "respEnProceso1",
+              "name": "resultado",
+              "value": "aceptado_en_proceso",
+              "type": "string"
+            },
+            {
+              "id": "respEnProceso2",
+              "name": "estado",
+              "value": "={{ $json.estado_pedido }}",
+              "type": "string"
+            },
+            {
+              "id": "respEnProceso3",
+              "name": "mensaje",
+              "value": "Pedido confirmado. Un paso posterior falló y se reintentará automáticamente.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14eda0f9-657c-4858-9d98-1eb52b03b0d6",
+      "name": "Respuesta: aceptado, en proceso",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3808,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from registrar_fallo($1, 'notificar', $2)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Pedido\").first().json.pedido_id, $(\"Preparar alerta: aviso\").first().json.error ] }}"
+        }
+      },
+      "id": "2c25ca47-5681-4bcc-8e89-4efe649fc828",
+      "name": "Anotar fallo del aviso",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3584,
+        192
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "4f000263-9fd5-4257-8f71-f1b5e526da53",
+      "name": "Preparar clasificacion",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1500,
+        700
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pc0",
+              "name": "pedido_id",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}"
+            },
+            {
+              "id": "pc1",
+              "name": "observaciones",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.observaciones }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "mode": "manual"
+      }
+    },
+    {
+      "id": "9889255a-fb5e-4ffa-89d1-1edc048b930f",
+      "name": "10 Clasificar prioridad (IA)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1720,
+        700
+      ],
+      "parameters": {
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Ig80v8w8TRqJcuqs"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8d5e4399-8abd-43c5-9dcf-0388d29733bc",
+      "name": "Preparar alerta: stock",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2100,
+        900
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "as0",
+              "name": "tipo",
+              "type": "string",
+              "value": "stock_no_responde"
+            },
+            {
+              "id": "as1",
+              "name": "clave",
+              "type": "string",
+              "value": "stock_no_responde"
+            },
+            {
+              "id": "as2",
+              "name": "pedido_id",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}"
+            },
+            {
+              "id": "as3",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.canal }}"
+            },
+            {
+              "id": "as4",
+              "name": "paso",
+              "type": "string",
+              "value": "5 Consultar stock (4 intentos agotados)"
+            },
+            {
+              "id": "as5",
+              "name": "error",
+              "type": "string",
+              "value": "={{ $json.error }}"
+            },
+            {
+              "id": "as6",
+              "name": "execution_id",
+              "type": "string",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "id": "as7",
+              "name": "url",
+              "type": "string",
+              "value": "={{ \"https://juanpalozano23.app.n8n.cloud/workflow/\" + $workflow.id + \"/executions/\" + $execution.id }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "mode": "manual"
+      }
+    },
+    {
+      "id": "b8fe58b1-afe5-4f1d-894f-4524e7640fd2",
+      "name": "11 Alertar (stock)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2320,
+        900
+      ],
+      "parameters": {
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Bab1B904CZ4xALdB"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3592862b-2f84-472a-a475-f17650a31662",
+      "name": "Preparar alerta: remito",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2900,
+        1100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ar0",
+              "name": "tipo",
+              "type": "string",
+              "value": "remito_fallo"
+            },
+            {
+              "id": "ar1",
+              "name": "clave",
+              "type": "string",
+              "value": "remito_fallo"
+            },
+            {
+              "id": "ar2",
+              "name": "pedido_id",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}"
+            },
+            {
+              "id": "ar3",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.canal }}"
+            },
+            {
+              "id": "ar4",
+              "name": "paso",
+              "type": "string",
+              "value": "7 Emitir remito"
+            },
+            {
+              "id": "ar5",
+              "name": "error",
+              "type": "string",
+              "value": "={{ $json.error }}"
+            },
+            {
+              "id": "ar6",
+              "name": "execution_id",
+              "type": "string",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "id": "ar7",
+              "name": "url",
+              "type": "string",
+              "value": "={{ \"https://juanpalozano23.app.n8n.cloud/workflow/\" + $workflow.id + \"/executions/\" + $execution.id }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "mode": "manual"
+      }
+    },
+    {
+      "id": "c94af3e8-1c69-4da2-81c2-f0dfab49a1bb",
+      "name": "11 Alertar (remito)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3120,
+        1100
+      ],
+      "parameters": {
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Bab1B904CZ4xALdB"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "24cce823-998f-4a72-a2f3-a22d8d1db1ce",
+      "name": "Preparar alerta: aviso",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3400,
+        1300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "av0",
+              "name": "tipo",
+              "type": "string",
+              "value": "aviso_fallo"
+            },
+            {
+              "id": "av1",
+              "name": "clave",
+              "type": "string",
+              "value": "aviso_fallo"
+            },
+            {
+              "id": "av2",
+              "name": "pedido_id",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.pedido_id }}"
+            },
+            {
+              "id": "av3",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $(\"Pedido\").first().json.canal }}"
+            },
+            {
+              "id": "av4",
+              "name": "paso",
+              "type": "string",
+              "value": "8 Notificar deposito y ventas"
+            },
+            {
+              "id": "av5",
+              "name": "error",
+              "type": "string",
+              "value": "={{ $json.error }}"
+            },
+            {
+              "id": "av6",
+              "name": "execution_id",
+              "type": "string",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "id": "av7",
+              "name": "url",
+              "type": "string",
+              "value": "={{ \"https://juanpalozano23.app.n8n.cloud/workflow/\" + $workflow.id + \"/executions/\" + $execution.id }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "mode": "manual"
+      }
+    },
+    {
+      "id": "2d5c7819-3274-498b-839f-71582bca9624",
+      "name": "11 Alertar (aviso)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3620,
+        1300
+      ],
+      "parameters": {
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Bab1B904CZ4xALdB"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ]
+}

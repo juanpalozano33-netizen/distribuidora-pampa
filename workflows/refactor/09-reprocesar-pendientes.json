@@ -1,0 +1,377 @@
+{
+  "name": "Pampa | 9 Reprocesar pendientes",
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "T8r3uVIevRxSrucl",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "description": "Cada 15 minutos retoma los pedidos que quedaron en cola (fuente de stock caída) o trabados a mitad de camino, y los pasa de nuevo por el orquestador. Es seguro porque cada paso no se repite.",
+  "connections": {
+    "Cada 15 minutos": {
+      "main": [
+        [
+          {
+            "node": "Buscar pedidos para reprocesar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Buscar pedidos que agotaron reintentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pedidos para reprocesar": {
+      "main": [
+        [
+          {
+            "node": "Preparar reproceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar a mano (runbook)": {
+      "main": [
+        [
+          {
+            "node": "Buscar pedidos para reprocesar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Buscar pedidos que agotaron reintentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar reproceso": {
+      "main": [
+        [
+          {
+            "node": "Un pedido por vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 Orquestador (reproceso)": {
+      "main": [
+        [
+          {
+            "node": "Un pedido por vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Un pedido por vez": {
+      "main": [
+        [],
+        [
+          {
+            "node": "2 Orquestador (reproceso)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pedidos que agotaron reintentos": {
+      "main": [
+        [
+          {
+            "node": "Preparar alerta: agotado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta: agotado": {
+      "main": [
+        [
+          {
+            "node": "11 Alertar (agotado)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "831f37ab-8ffe-4de3-aedd-0921a73705e4",
+      "name": "Cada 15 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4865d004-0d38-433e-a7a3-9776d84b481f",
+      "name": "Buscar pedidos para reprocesar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from pedidos_para_reprocesar(5, 10)",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "5ea074cc-ddc2-4a1d-9e0c-927dbe3a0103",
+      "name": "Ejecutar a mano (runbook)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "aff8fe72-a9a9-40e5-9d7d-52b0c2d19c77",
+      "name": "Preparar reproceso",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rp0",
+              "name": "pedido_id",
+              "value": "={{ $json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "rp1",
+              "name": "canal",
+              "value": "={{ $json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "rp2",
+              "name": "comercio_id",
+              "value": "={{ $json.comercio_id }}",
+              "type": "string"
+            },
+            {
+              "id": "rp3",
+              "name": "producto",
+              "value": "={{ $json.producto }}",
+              "type": "string"
+            },
+            {
+              "id": "rp4",
+              "name": "cantidad",
+              "value": "={{ $json.cantidad }}",
+              "type": "number"
+            },
+            {
+              "id": "rp5",
+              "name": "observaciones",
+              "value": "={{ $json.observaciones }}",
+              "type": "string"
+            },
+            {
+              "id": "rp6",
+              "name": "modo",
+              "value": "reproceso",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "97e37293-e29f-49b8-9cfc-72ea95a203cd",
+      "name": "2 Orquestador (reproceso)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "xun812B7u1GP6DeB"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4be4ee29-ca4a-4396-8cfa-bb7fbee8eeb1",
+      "name": "Un pedido por vez",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "6b351ff7-ab82-4d97-b4b7-8e3feb4d2319",
+      "name": "Buscar pedidos que agotaron reintentos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        300,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {},
+        "query": "select * from pedidos_agotados_sin_alertar(5)"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "130fc2aa-62c7-44e5-b572-e2000b079645",
+      "name": "Preparar alerta: agotado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        400
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ag0",
+              "name": "tipo",
+              "type": "string",
+              "value": "reintentos_agotados"
+            },
+            {
+              "id": "ag1",
+              "name": "clave",
+              "type": "string",
+              "value": "={{ 'reintentos_agotados:' + $json.pedido_id }}"
+            },
+            {
+              "id": "ag2",
+              "name": "pedido_id",
+              "type": "string",
+              "value": "={{ $json.pedido_id }}"
+            },
+            {
+              "id": "ag3",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $json.canal }}"
+            },
+            {
+              "id": "ag4",
+              "name": "paso",
+              "type": "string",
+              "value": "={{ 'quedó en estado ' + $json.estado + ' tras ' + $json.intentos + ' intentos' }}"
+            },
+            {
+              "id": "ag5",
+              "name": "error",
+              "type": "string",
+              "value": "={{ $json.ultimo_error }}"
+            },
+            {
+              "id": "ag6",
+              "name": "execution_id",
+              "type": "string",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "id": "ag7",
+              "name": "url",
+              "type": "string",
+              "value": "={{ \"https://juanpalozano23.app.n8n.cloud/workflow/\" + $workflow.id + \"/executions/\" + $execution.id }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "mode": "manual"
+      }
+    },
+    {
+      "id": "cb6a59e6-47ee-48b6-a9de-64d1d30bed29",
+      "name": "11 Alertar (agotado)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        740,
+        400
+      ],
+      "parameters": {
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Bab1B904CZ4xALdB"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ]
+}

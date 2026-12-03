@@ -1,0 +1,139 @@
+{
+  "name": "Pampa | 13 Resumen diario para Operaciones",
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "T8r3uVIevRxSrucl",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "description": "Todos los días a las 8:00 (hora de Buenos Aires) publica en #alertas-pampa el resumen para Operaciones: pedidos de las últimas 24 h, qué requiere atención, prioridades a revisar y stock bajo.",
+  "connections": {
+    "Todos los dias 8:00": {
+      "main": [
+        [
+          {
+            "node": "Leer resumen del dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer resumen del dia": {
+      "main": [
+        [
+          {
+            "node": "Publicar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar a mano (runbook)": {
+      "main": [
+        [
+          {
+            "node": "Leer resumen del dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "5278d8ba-f8ca-4105-a79a-fc6fdf69ec88",
+      "name": "Todos los dias 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e8ef9483-ae4b-4b7e-ba97-4bdc460cad45",
+      "name": "Leer resumen del dia",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from resumen_diario()",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "99890b94-4c12-42ca-b3b4-fb0a74e8bfb7",
+      "name": "Ejecutar a mano (runbook)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "16d005b6-8a53-42af-b58f-9aa12794f3cb",
+      "name": "Publicar resumen",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "alertas-pampa"
+        },
+        "messageType": "text",
+        "text": "={{ \":sunrise: *Resumen diario de pedidos* (últimas 24 h)\\n• Recibidos: *\" + $json.pedidos_24h + \"*  ·  Despachados y avisados: *\" + $json.notificados_24h + \"*  ·  Rechazados: *\" + $json.rechazados_24h + \"*\\n• En curso ahora: \" + $json.en_curso + \"  ·  En cola por falla de stock: \" + $json.pendientes + \"\\n\" + ($json.requieren_atencion === \"ninguno\" ? \":white_check_mark: *Nada requiere atención.*\" : \":warning: *Requieren atención:* \" + $json.requieren_atencion + \"\\n_Qué hacer: runbook → \\\"Rastrear un pedido\\\"._\") + \"\\n:mag: Prioridad para revisar a mano: \" + $json.revisar_prioridad + \"\\n:package: Stock bajo el umbral: \" + $json.stock_bajo + \"\\n:bell: Alertas en las últimas 24 h: \" + $json.alertas_24h }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "de5ec34a-ce63-4f00-b176-3573ea6780fa",
+      "credentials": {
+        "slackApi": {
+          "id": "Oy0ZuzyhXGh7xesE",
+          "name": "Slack Bot Pampa (solo chat:write)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "name": "Pampa | 11 Enviar alerta",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB,as64u1PDsKTmV0HV,reSFB5TW4N3Om9so,T8r3uVIevRxSrucl"
+  },
+  "description": "Avisa en #alertas-pampa cuando algo falla: qué pasó, el impacto y qué hacer, con link a la ejecución. Sin datos personales y sin repetir la misma alerta más de una vez cada 15 minutos.",
+  "connections": {
+    "Recibir alerta": {
+      "main": [
+        [
+          {
+            "node": "Armar alerta accionable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar alerta accionable": {
+      "main": [
+        [
+          {
+            "node": "Registrar alerta (anti-repeticion)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar alerta (anti-repeticion)": {
+      "main": [
+        [
+          {
+            "node": "Hay que enviarla?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hay que enviarla?": {
+      "main": [
+        [
+          {
+            "node": "Publicar en #alertas-pampa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ya avisada hace poco (agrupada)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "5a882e49-1a65-464a-b12e-ca25b912f89d",
+      "name": "Recibir alerta",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "ecbe7d1f-ac32-4eed-a7b0-06d40f147d2c",
+      "name": "Armar alerta accionable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Cada alerta responde: qué pasó, qué impacto tiene y QUÉ HACER. Nunca datos personales.\nconst a = $json;\nconst limpiar = (s) => String(s ?? '')\n  .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n  .replace(/\\+?\\d[\\d\\s-]{7,}\\d/g, '[numero]')\n  .replace(/\\s+/g, ' ').slice(0, 300);\nconst guia = {\n  stock_no_responde: {\n    titulo: 'La fuente de stock no responde',\n    impacto: 'Los pedidos nuevos quedan en cola. No se pierden y no se descuenta stock.',\n    hacer: '1) Ver si Supabase está caído en status.supabase.com. 2) No reenviar pedidos: se reprocesan solos cada 15 min. 3) Si sigue así más de 1 hora, avisar a ventas para que informe demoras.' },\n  remito_fallo: {\n    titulo: 'No se pudo emitir un remito',\n    impacto: 'El pedido está confirmado y con stock descontado, pero todavía sin remito ni aviso al depósito.',\n    hacer: '1) Ver si el proveedor de facturación está caído. 2) El sistema reintenta solo cada 15 min (hasta 5 veces). 3) Si llega a 5 intentos, seguir el runbook: \"Remito que no sale\".' },\n  aviso_fallo: {\n    titulo: 'No se pudo avisar al depósito por Slack',\n    impacto: 'El pedido tiene remito, pero el depósito no recibió el aviso.',\n    hacer: '1) Avisar al depósito por teléfono con el número de pedido. 2) Revisar que el bot siga invitado en #deposito-pampa. 3) El sistema reintenta solo cada 15 min.' },\n  reintentos_agotados: {\n    titulo: 'Un pedido agotó los 5 reintentos automáticos',\n    impacto: 'Este pedido ya NO avanza solo. Necesita una persona.',\n    hacer: '1) Ver la historia del pedido (runbook: \"Rastrear un pedido\"). 2) Resolver la causa según el paso que falla. 3) Para volver a intentarlo, seguir el runbook: \"Reintentar un pedido a mano\".' },\n  error_interno: {\n    titulo: 'Error interno al recibir un pedido',\n    impacto: 'Al formulario o a la casilla se le respondió error 500: el pedido puede no haber entrado.',\n    hacer: '1) Abrir la ejecución con el link. 2) Buscar el pedido en la base. 3) Si no está, pedir que lo reenvíen con el MISMO número (no se duplica).' },\n  error_workflow: {\n    titulo: 'Un proceso automático falló de forma inesperada',\n    impacto: 'Depende del paso. Ver la ejecución.',\n    hacer: '1) Abrir la ejecución con el link y mirar el nodo en rojo. 2) Buscar el error en \"Fallas frecuentes\" del runbook. 3) Si no está ahí, escalar al responsable técnico.' }\n};\nconst g = guia[a.tipo] || guia.error_workflow;\nconst error = a.error ? limpiar(a.error) : '';\nconst lineas = [\n  ':rotating_light: *' + g.titulo + '*',\n  a.pedido_id ? 'Pedido: *' + a.pedido_id + '*' + (a.canal ? ' (canal ' + a.canal + ')' : '') : null,\n  a.paso ? 'Dónde: ' + a.paso : null,\n  error ? 'Error técnico: `' + error + '`' : null,\n  '*Impacto:* ' + g.impacto,\n  '*Qué hacer:* ' + g.hacer,\n  a.url ? '<' + a.url + '|Ver la ejecución en n8n>' : null\n];\nreturn { json: {\n  tipo: a.tipo || 'error_workflow',\n  clave: a.clave || ((a.tipo || 'error_workflow') + ':' + (a.pedido_id || a.paso || 'general')),\n  pedido_id: a.pedido_id || null,\n  canal: a.canal || null,\n  execution_id: a.execution_id ? String(a.execution_id) : null,\n  detalle: { paso: a.paso || null, error: error || null },\n  mensaje: lineas.filter(Boolean).join('\\n')\n} };"
+      }
+    },
+    {
+      "id": "263466d0-adbe-46c4-82b4-3c3abf86b15e",
+      "name": "Registrar alerta (anti-repeticion)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from registrar_alerta($1, $2, $3, $4, $5::jsonb, $6, 15)",
+        "options": {
+          "queryReplacement": "={{ [ $json.clave, $json.pedido_id, $json.canal, $json.tipo, JSON.stringify($json.detalle), $json.execution_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "672cbae3-c403-4d34-86d9-3c8c1cbe98b2",
+      "name": "Hay que enviarla?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.enviar !== false }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "4a696b98-f0b9-4125-9c19-6cae9b582d0c",
+      "name": "Publicar en #alertas-pampa",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "alertas-pampa"
+        },
+        "messageType": "text",
+        "text": "={{ $(\"Armar alerta accionable\").item.json.mensaje }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "webhookId": "53fbe42f-1b54-479d-a5cf-50521d50d2a7",
+      "credentials": {
+        "slackApi": {
+          "id": "Oy0ZuzyhXGh7xesE",
+          "name": "Slack Bot Pampa (solo chat:write)"
+        }
+      }
+    },
+    {
+      "id": "d00c3531-ef95-4999-86ea-70a7d8f6c47d",
+      "name": "Ya avisada hace poco (agrupada)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {}
+    }
+  ]
+}

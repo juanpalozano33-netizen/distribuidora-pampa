@@ -1,0 +1,27 @@
+digraph G { rankdir=LR; fontname="DejaVu Sans"; labelloc=t; fontsize=22; newrank=true;
+label="DESPUÉS — refactor (13 subflujos + Supabase, cuentas de Pampa)";
+node [shape=box style="rounded,filled" fillcolor="#DDEBF7" fontname="DejaVu Sans" fontsize=12];
+edge [fontname="DejaVu Sans" fontsize=10];
+in [label="1 Entrada\n2 webhooks con clave X-Pampa-Token\nresponde el resultado real" fillcolor="#C6E0B4"];
+subgraph cluster_o { label="2 Orquestador (decide el estado del pedido)"; style="rounded,dashed"; fontsize=13;
+ v [label="3 Validar\nformato + comercio"];
+ r [label="4 Registrar UNA vez\n(idempotencia: pedido_id único)"];
+ ia [label="10 Prioridad IA protegida\n4 barreras · nunca frena"];
+ s [label="5 Consultar stock\nreintentos 2·4·8 s"];
+ c [label="6 Confirmar → recién\nahí descontar stock\n(atómico, nunca < 0)" fillcolor="#C6E0B4"];
+ rm [label="7 Emitir remito\nIdempotency-Key + reintentos"];
+ n [label="8 Avisar depósito y ventas\n(o rechazo a ventas)"];
+ v->r->ia->s->c->rm->n;
+}
+in->v;
+db [label="Supabase (PostgreSQL)\npedidos · stock · log_eventos\nrol n8n_pampa: solo EXECUTE en 12 funciones" shape=cylinder fillcolor="#FFF2CC"];
+q [label="9 Reprocesar pendientes\ncada 15 min (máx. 5 intentos)" fillcolor="#E2EFDA"];
+al [label="11 Enviar alerta\n#alertas-pampa: qué pasó · impacto · qué hacer\nsin datos personales · anti-repetición" fillcolor="#FCE4D6"];
+er [label="12 Capturar errores\n(red de seguridad)" fillcolor="#FCE4D6"];
+res [label="13 Resumen diario 8:00" fillcolor="#E2EFDA"];
+s->q [label="fuente caída →\ncola" style=dashed];
+q->s [label="retoma desde stock" style=dashed constraint=false];
+s->al [style=dashed color="#C00000"]; rm->al [style=dashed color="#C00000"]; n->al [style=dashed color="#C00000"]; q->al [label="agotado" style=dashed color="#C00000"];
+er->al [style=dashed color="#C00000"];
+c->db [style=dotted arrowhead=none]; q->db [style=dotted arrowhead=none]; res->db [style=dotted arrowhead=none];
+}

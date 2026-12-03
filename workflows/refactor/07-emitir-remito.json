@@ -1,0 +1,307 @@
+{
+  "name": "Pampa | 7 Emitir remito",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "xun812B7u1GP6DeB"
+  },
+  "description": "Pide el remito al proveedor de facturación (con reintentos y clave de idempotencia) y guarda el número; si el pedido ya tiene remito no lo vuelve a pedir.",
+  "connections": {
+    "Recibir pedido": {
+      "main": [
+        [
+          {
+            "node": "Leer estado del pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer estado del pedido": {
+      "main": [
+        [
+          {
+            "node": "Necesita remito?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Necesita remito?": {
+      "main": [
+        [
+          {
+            "node": "Pedir remito al proveedor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remito ya emitido o no corresponde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir remito al proveedor": {
+      "main": [
+        [
+          {
+            "node": "Trajo numero de remito?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trajo numero de remito?": {
+      "main": [
+        [
+          {
+            "node": "Guardar numero de remito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: remito sin numero",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "f6d52a90-d43b-442a-a09c-9a19fd50d8c7",
+      "name": "Recibir pedido",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "3d4ec878-58b4-4b3c-ab6c-49c7cffdf52e",
+      "name": "Leer estado del pedido",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from estado_pedido($1)",
+        "options": {
+          "queryReplacement": "={{ [ $json.pedido_id ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "84c9096e-3bbd-4ffe-8ef1-7dd46b94bb7c",
+      "name": "Necesita remito?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.estado }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "stock_descontado"
+            },
+            {
+              "leftValue": "={{ $json.nro_remito }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d5923308-35ad-48b6-a76e-b320d241c1e2",
+      "name": "Pedir remito al proveedor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://juanpalozano23.app.n8n.cloud/webhook/pampa-facturacion-simulada/v1/remitos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"remito-\" + $(\"Recibir pedido\").item.json.pedido_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"pedido_id\": $(\"Recibir pedido\").item.json.pedido_id, \"comercio_id\": $json.comercio_id, \"producto\": $json.producto, \"cantidad\": $json.cantidad } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jS8xdIBufDZnGlRE",
+          "name": "Facturacion Pampa"
+        }
+      }
+    },
+    {
+      "id": "012c754e-3519-4d72-a27b-3b04476bd9c2",
+      "name": "Trajo numero de remito?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.nro_remito }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a904d212-b4d1-43d2-8a24-a42dcd5a6c33",
+      "name": "Guardar numero de remito",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from registrar_remito($1, $2)",
+        "options": {
+          "queryReplacement": "={{ [ $(\"Recibir pedido\").item.json.pedido_id, $json.nro_remito ] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "de6d0343-b0e0-421e-835b-e3d3364c74d0",
+      "name": "Error: remito sin numero",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "errorMessage": "={{ \"El proveedor de facturación respondió sin número de remito para el pedido \" + $(\"Recibir pedido\").item.json.pedido_id }}"
+      }
+    },
+    {
+      "id": "fc88a104-0edc-41de-bd2d-73c76a6c5ab5",
+      "name": "Remito ya emitido o no corresponde",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        288
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "y1",
+              "name": "continuar",
+              "value": "={{ [\"remito_emitido\", \"notificado\"].includes($json.estado) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "y2",
+              "name": "estado_pedido",
+              "value": "={{ $json.estado }}",
+              "type": "string"
+            },
+            {
+              "id": "y3",
+              "name": "remito",
+              "value": "={{ $json.nro_remito }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

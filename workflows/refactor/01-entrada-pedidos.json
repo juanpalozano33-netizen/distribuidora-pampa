@@ -1,0 +1,449 @@
+{
+  "name": "Pampa | 1 Entrada de pedidos (web y ventas)",
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "errorWorkflow": "T8r3uVIevRxSrucl"
+  },
+  "description": "Recibe el pedido por el formulario web o por la casilla de ventas, le pone la etiqueta del canal, lo entrega al orquestador y responde al emisor con el resultado real (no antes).",
+  "connections": {
+    "Pedido formulario web": {
+      "main": [
+        [
+          {
+            "node": "Canal: web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal: web": {
+      "main": [
+        [
+          {
+            "node": "2 Orquestador de pedidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 Orquestador de pedidos": {
+      "main": [
+        [
+          {
+            "node": "Registrar respuesta en el log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar alerta: error interno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido casilla de ventas": {
+      "main": [
+        [
+          {
+            "node": "Canal: ventas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal: ventas": {
+      "main": [
+        [
+          {
+            "node": "2 Orquestador de pedidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar respuesta en el log": {
+      "main": [
+        [
+          {
+            "node": "Responder resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta: error interno": {
+      "main": [
+        [
+          {
+            "node": "11 Alertar (error interno)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 Alertar (error interno)": {
+      "main": [
+        [
+          {
+            "node": "Responder error interno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "1495ca75-f892-445b-8263-804e0e9bce4a",
+      "name": "Pedido formulario web",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pampa/pedidos/web",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "webhookId": "7cf350bb-b2ca-4666-a908-cc13e548eec2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lYizg38knPcuqKkL",
+          "name": "Webhook Pedidos Pampa"
+        }
+      }
+    },
+    {
+      "id": "8c1bba1c-da43-4cd2-ae69-931642642e50",
+      "name": "Canal: web",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cw0",
+              "name": "pedido_id",
+              "value": "={{ $json.body?.pedido_id ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cw1",
+              "name": "comercio_id",
+              "value": "={{ $json.body?.comercio_id ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cw2",
+              "name": "producto",
+              "value": "={{ $json.body?.producto ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cw3",
+              "name": "cantidad",
+              "value": "={{ $json.body?.cantidad }}",
+              "type": "string"
+            },
+            {
+              "id": "cw4",
+              "name": "observaciones",
+              "value": "={{ $json.body?.observaciones ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cw5",
+              "name": "canal",
+              "value": "web",
+              "type": "string"
+            },
+            {
+              "id": "cw6",
+              "name": "modo",
+              "value": "nuevo",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eafdc4ad-bf93-433b-9464-18f689c73135",
+      "name": "2 Orquestador de pedidos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "xun812B7u1GP6DeB"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "e2183c95-12a5-411e-a30a-678ce10d980b",
+      "name": "Responder resultado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $(\"2 Orquestador de pedidos\").first().json }}",
+        "options": {
+          "responseCode": "={{ ({ aceptado: 200, duplicado: 200, aceptado_en_proceso: 202, pendiente: 202, rechazado: 422 })[$(\"2 Orquestador de pedidos\").first().json.resultado] ?? 200 }}"
+        }
+      }
+    },
+    {
+      "id": "0c77e2d0-0a0d-4133-a3e1-7140d0480682",
+      "name": "Pedido casilla de ventas",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pampa/pedidos/ventas",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "webhookId": "9fd9429b-1dd3-4240-8229-9255b8d03e62",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lYizg38knPcuqKkL",
+          "name": "Webhook Pedidos Pampa"
+        }
+      }
+    },
+    {
+      "id": "9c0f5d44-beec-424a-9f32-03b357e6954b",
+      "name": "Canal: ventas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cv0",
+              "name": "pedido_id",
+              "value": "={{ $json.body?.pedido_id ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cv1",
+              "name": "comercio_id",
+              "value": "={{ $json.body?.comercio_id ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cv2",
+              "name": "producto",
+              "value": "={{ $json.body?.producto ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cv3",
+              "name": "cantidad",
+              "value": "={{ $json.body?.cantidad }}",
+              "type": "string"
+            },
+            {
+              "id": "cv4",
+              "name": "observaciones",
+              "value": "={{ $json.body?.observaciones ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cv5",
+              "name": "canal",
+              "value": "ventas",
+              "type": "string"
+            },
+            {
+              "id": "cv6",
+              "name": "modo",
+              "value": "nuevo",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a94f766-850a-4a43-b61f-da9c38185b19",
+      "name": "Responder error interno",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        900,
+        320
+      ],
+      "parameters": {
+        "options": {
+          "responseCode": 500
+        },
+        "respondWith": "json",
+        "responseBody": "={{ { \"resultado\": \"error\", \"mensaje\": \"No pudimos procesar el pedido en este momento. Reintente en unos minutos con el mismo número de pedido (no se duplicará).\" } }}"
+      }
+    },
+    {
+      "id": "d0ffb78a-403c-41e3-95b4-151cf998ccf8",
+      "name": "Registrar respuesta en el log",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        700,
+        -100
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {
+          "queryReplacement": "={{ [ $json.pedido_id || null, ($('Canal: web').isExecuted ? 'web' : 'ventas'), $json.resultado, JSON.stringify({ http: ({ aceptado: 200, duplicado: 200, aceptado_en_proceso: 202, pendiente: 202, rechazado: 422 })[$json.resultado] ?? 200, estado: $json.estado ?? null, motivo: $json.motivo ?? null, nro_remito: $json.nro_remito ?? null }), $execution.id ] }}"
+        },
+        "query": "select registrar_evento($1, $2, 'respuesta', $3, $4::jsonb, $5)"
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "postgres": {
+          "id": "gyWkp7IVpeQxUFKk",
+          "name": "Supabase Pampa (rol n8n_pampa)"
+        }
+      }
+    },
+    {
+      "id": "75f8992f-c5f9-4e5a-9c42-a9039cda7203",
+      "name": "Preparar alerta: error interno",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        400
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ei0",
+              "name": "tipo",
+              "type": "string",
+              "value": "error_interno"
+            },
+            {
+              "id": "ei1",
+              "name": "clave",
+              "type": "string",
+              "value": "error_interno"
+            },
+            {
+              "id": "ei2",
+              "name": "pedido_id",
+              "type": "string",
+              "value": "={{ $('Canal: web').isExecuted ? $('Canal: web').first().json.pedido_id : $('Canal: ventas').first().json.pedido_id }}"
+            },
+            {
+              "id": "ei3",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $('Canal: web').isExecuted ? 'web' : 'ventas' }}"
+            },
+            {
+              "id": "ei4",
+              "name": "paso",
+              "type": "string",
+              "value": "1 Entrada -> 2 Orquestador"
+            },
+            {
+              "id": "ei5",
+              "name": "error",
+              "type": "string",
+              "value": "={{ $json.error?.message || $json.error || 'sin detalle' }}"
+            },
+            {
+              "id": "ei6",
+              "name": "execution_id",
+              "type": "string",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "id": "ei7",
+              "name": "url",
+              "type": "string",
+              "value": "={{ \"https://juanpalozano23.app.n8n.cloud/workflow/\" + $workflow.id + \"/executions/\" + $execution.id }}"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "mode": "manual"
+      }
+    },
+    {
+      "id": "20f415c8-bff5-4cd1-9478-6064442d46f2",
+      "name": "11 Alertar (error interno)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        400
+      ],
+      "parameters": {
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Bab1B904CZ4xALdB"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ]
+}
