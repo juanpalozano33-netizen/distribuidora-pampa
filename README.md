@@ -46,7 +46,7 @@ Evidencia: 20/20 pruebas pasadas con conciliación final de stock ([`docs/plan-d
 ## 3. Estructura del repositorio
 
 ```
-workflows/original/     JSON original, sin modificar (sha256 2d7c0e24…a1aa20, tag local v0-original)
+workflows/original/     JSON original, sin modificar (sha256 2d7c0e24…a1aa20, release y tag v0-original)
 workflows/refactor/     JSON de los 13 subflujos + simulador de facturación (sin secretos)
 supabase/migrations/    001, 003–005: esquema común a pruebas y producción
 supabase/pruebas/       002: datos de ejemplo del curso (solo pruebas)
